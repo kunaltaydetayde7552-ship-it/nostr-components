@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Event } from 'nostr-tools';
 import vectors from '../../../backend/nostr-pulse/reaction-vectors.json';
-import { netLikesByPubkey, viewerIsLiked } from '../like-netting';
+import { filterLikers, netLikesByPubkey, viewerIsLiked } from '../like-netting';
 
 function reaction(
   pubkey: string,
@@ -99,5 +99,20 @@ describe('netLikesByPubkey', () => {
     expect(viewerIsLiked(result.likeDetails, pubkey.toLowerCase())).toBe(true);
     expect(viewerIsLiked(result.likeDetails, 'eee')).toBe(false);
     expect(viewerIsLiked(result.likeDetails, 'f'.repeat(64))).toBe(false);
+  });
+});
+
+describe('filterLikers', () => {
+  it('keeps only like reactions for likers modal data', () => {
+    const result = netLikesByPubkey([
+      reaction('aaa', '+', 100),
+      reaction('bbb', '-', 200),
+      reaction('ccc', '', 300),
+      reaction('ddd', 'heart', 400),
+    ]);
+
+    const likers = filterLikers(result.likeDetails);
+    expect(likers.map((entry) => entry.authorPubkey)).toEqual(['ccc', 'aaa']);
+    expect(likers.every((entry) => entry.content !== '-')).toBe(true);
   });
 });
