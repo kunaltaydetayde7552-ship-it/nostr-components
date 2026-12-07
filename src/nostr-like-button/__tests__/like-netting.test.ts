@@ -3,7 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Event } from 'nostr-tools';
 import vectors from '../../../backend/nostr-pulse/reaction-vectors.json';
-import { filterLikers, netLikesByPubkey, viewerIsLiked } from '../like-netting';
+import {
+  buildLikersDialogOptions,
+  filterLikers,
+  netLikesByPubkey,
+  viewerIsLiked,
+} from '../like-netting';
 
 function reaction(
   pubkey: string,
@@ -134,5 +139,33 @@ describe('filterLikers', () => {
       },
     ]);
     expect(likers).toHaveLength(1);
+  });
+});
+
+describe('buildLikersDialogOptions', () => {
+  it('filters unlikes and non-like reactions and normalizes theme and relays', () => {
+    const result = netLikesByPubkey([
+      reaction('A', '+', 100),
+      reaction('B', '+', 100),
+      reaction('B', '-', 200),
+      reaction('C', '🔥', 300),
+      reaction('D', '', 400),
+    ]);
+
+    const darkPayload = buildLikersDialogOptions({
+      likeDetails: result.likeDetails,
+      theme: 'dark',
+      relays: ['wss://relay.damus.io'],
+    });
+    expect(darkPayload.theme).toBe('dark');
+    expect(darkPayload.relays).toEqual(['wss://relay.damus.io']);
+    expect(darkPayload.likeDetails.map((entry) => entry.authorPubkey)).toEqual(['D', 'A']);
+
+    const lightPayload = buildLikersDialogOptions({
+      likeDetails: result.likeDetails,
+      theme: 'custom',
+      relays: [],
+    });
+    expect(lightPayload.theme).toBe('light');
   });
 });
